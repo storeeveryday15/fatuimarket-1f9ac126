@@ -1016,7 +1016,9 @@ export type Database = {
           server_region: string | null
           status: string
           stock_deducted: boolean
+          supplier_inputs: Json
           supplier_order_id: string | null
+          supplier_service_id: string | null
           supplier_status: string | null
           tier_label: string
           updated_at: string
@@ -1064,7 +1066,9 @@ export type Database = {
           server_region?: string | null
           status?: string
           stock_deducted?: boolean
+          supplier_inputs?: Json
           supplier_order_id?: string | null
+          supplier_service_id?: string | null
           supplier_status?: string | null
           tier_label: string
           updated_at?: string
@@ -1112,7 +1116,9 @@ export type Database = {
           server_region?: string | null
           status?: string
           stock_deducted?: boolean
+          supplier_inputs?: Json
           supplier_order_id?: string | null
+          supplier_service_id?: string | null
           supplier_status?: string | null
           tier_label?: string
           updated_at?: string
@@ -1135,6 +1141,13 @@ export type Database = {
             columns: ["catalog_product_id"]
             isOneToOne: false
             referencedRelation: "catalog_products_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_supplier_service_id_fkey"
+            columns: ["supplier_service_id"]
+            isOneToOne: false
+            referencedRelation: "supplier_services"
             referencedColumns: ["id"]
           },
         ]
@@ -2709,6 +2722,17 @@ export type Database = {
         Returns: number
       }
       compute_cashback_inr: { Args: { amount: number }; Returns: number }
+      create_supplier_checkout: {
+        Args: {
+          _email: string
+          _inputs: Json
+          _key: string
+          _quantity: number
+          _service_id: string
+          _user_id: string
+        }
+        Returns: string
+      }
       credit_wallet_topup: {
         Args: { _amount: number; _ref: string; _user_id: string }
         Returns: number
@@ -2826,6 +2850,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      read_supplier_storefront: { Args: never; Returns: Json }
       recompute_sell_prices: { Args: never; Returns: number }
       record_product_view: {
         Args: {

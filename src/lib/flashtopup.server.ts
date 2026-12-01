@@ -496,6 +496,7 @@ export async function checkPlayerId(input: {
 
 
 export type SupplierOrderResult = {
+  delivered?: unknown;
   supplier_order_id: string | null;
   status: string;
   raw: Record<string, unknown>;
@@ -529,7 +530,7 @@ export function mapSupplierStatus(raw: unknown): "processing" | "completed" | "f
 export async function createSupplierOrder(input: {
   service_code: string;
   reference_id: string;
-  user_id: string;
+  user_id?: string;
   server_id?: string | null;
   quantity: number;
 }): Promise<SupplierOrderResult> {
@@ -538,7 +539,7 @@ export async function createSupplierOrder(input: {
     body: {
       service_code: input.service_code,
       reference_id: input.reference_id,
-      user_id: input.user_id,
+      ...(input.user_id ? {user_id: input.user_id} : {}),
       ...(input.server_id ? { server_id: input.server_id } : {}),
       quantity: input.quantity,
     },
@@ -548,6 +549,7 @@ export async function createSupplierOrder(input: {
     supplier_order_id: pick(body, ["order_id", "orderId", "id", "trx_id", "transaction_id"]),
     status: mapSupplierStatus(pick(body, ["status", "order_status", "state"]) ?? "processing"),
     raw: payload ?? {},
+    delivered: body?.delivery ?? body?.codes ?? body?.sn ?? body?.serial ?? null,
   };
 }
 

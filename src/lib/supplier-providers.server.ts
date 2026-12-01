@@ -25,6 +25,7 @@ const flashtopupAdapter: SupplierProviderAdapter = {
       supplierOrderId: result.supplier_order_id,
       status: mapSupplierStatus(result.status),
       raw: result.raw,
+      delivered: result.delivered,
     };
   },
   getOrderStatus: async ({ supplierOrderId, referenceId }) => {

@@ -61,120 +61,28 @@ async function publicClient() {
   });
 }
 
-/** Public: every enabled game with package counts and a "from" price. */
+/** Public catalog uses the same compatibility policy as checkout. */
 export const listPublicGames = createServerFn({ method: "GET" }).handler(async (): Promise<PublicGame[]> => {
-  const supabase = await publicClient();
-
-  const { data: games } = await supabase
-    .from("supplier_products")
-    .select("id, slug, name, display_name, region, category, icon_url, featured")
-    .order("featured", { ascending: false })
-    .order("name", { ascending: true });
-
-  if (!games?.length) return [];
-
-  // Page through every package: a single read stops at 1,000 rows.
-  const services = await fetchAllRows<any>(() =>
-    supabase.from("supplier_services").select("supplier_product_id, customer_price_inr, available").order("id"),
-  );
-
-  const byGame = new Map<string, { count: number; available: boolean; from: number | null }>();
-  for (const s of services ?? []) {
-    const entry = byGame.get(s.supplier_product_id) ?? { count: 0, available: false, from: null };
-    entry.count += 1;
-    // Unpriced packages are never purchasable.
-    if (s.available && s.customer_price_inr != null) entry.available = true;
-    const price = s.customer_price_inr == null ? null : Number(s.customer_price_inr);
-    if (price !== null && (entry.from === null || price < entry.from)) {
-      entry.from = price;
-    }
-    byGame.set(s.supplier_product_id, entry);
-  }
-
-  return games.map((g: any) => {
-    const agg = byGame.get(g.id);
-    return {
-      id: g.id,
-      slug: g.slug,
-      name: displayName(g),
-      region: g.region,
-      category: g.category,
-      icon_url: g.icon_url,
-      featured: Boolean(g.featured),
-      packages: agg?.count ?? 0,
-      available: Boolean(agg?.available),
-      from_price: agg?.from ?? null,
-    };
+  const { loadStorefront, publicStorefrontClient } = await import('./storefront.server');
+  const { packageDefinition, purchasable } = await import('./storefront-policy');
+  const products = await loadStorefront(await publicStorefrontClient());
+  return products.flatMap(p => {
+    const eligible = p.packages.filter(s => !packageDefinition(p,s).exclusion);
+    if (!eligible.length) return [];
+    const priced = eligible.filter(s => purchasable(p,s));
+    return [{ id:p.id, slug:p.slug, name:p.name, region:p.region, category:p.product_type === 'giftcard' ? 'Gift cards' : 'Top-ups', icon_url:p.icon_url, featured:p.featured, packages:eligible.length, available:priced.length>0, from_price:priced.length ? Math.min(...priced.map(s=>Number(s.price))) : null }];
   });
 });
-
-/** Public: one game plus its live packages. */
-export const getPublicGame = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ slug: z.string().trim().min(1).max(120) }))
-  .handler(async ({ data }): Promise<{ game: PublicGame; packages: PublicPackage[] } | null> => {
-    const supabase = await publicClient();
-
-    const { data: game } = await supabase
-      .from("supplier_products")
-      .select("id, slug, name, display_name, region, category, icon_url, featured")
-      .eq("slug", data.slug)
-      .maybeSingle();
-    if (!game) return null;
-
-    const { data: services } = await supabase
-      .from("supplier_services")
-      .select(
-        "id, service_code, service_name, description, customer_price_inr, min_quantity, max_quantity, available, requires_validation, input_fields, sort_order, catalog_product_id",
-      )
-      .eq("supplier_product_id", game.id)
-      .order("sort_order", { ascending: true });
-
-    const mappedIds = [
-      ...new Set((services ?? []).map((s: any) => s.catalog_product_id).filter(Boolean) as string[]),
-    ];
-    const slugById = new Map<string, string>();
-    if (mappedIds.length) {
-      const { data: mapped } = await supabase
-        .from("catalog_products")
-        .select("id, product_slug")
-        .in("id", mappedIds);
-      for (const m of mapped ?? []) slugById.set(m.id, m.product_slug);
-    }
-
-    const packages: PublicPackage[] = (services ?? []).map((s: any) => ({
-      id: s.id,
-      service_code: s.service_code,
-      service_name: s.service_name,
-      description: s.description,
-      price: s.customer_price_inr == null ? null : Number(s.customer_price_inr),
-      currency: "INR",
-      min_quantity: s.min_quantity,
-      max_quantity: s.max_quantity,
-      available: Boolean(s.available) && s.customer_price_inr != null,
-      requires_validation: Boolean(s.requires_validation),
-      input_fields: toStringArray(s.input_fields),
-      checkout_slug: s.catalog_product_id ? (slugById.get(s.catalog_product_id) ?? null) : null,
-    }));
-
-    return {
-      game: {
-        id: game.id,
-        slug: game.slug,
-        name: displayName(game as any),
-        region: game.region,
-        category: game.category,
-        icon_url: game.icon_url,
-        featured: Boolean(game.featured),
-        packages: packages.length,
-        available: packages.some((p) => p.available),
-        from_price: packages.reduce<number | null>(
-          (min, p) => (typeof p.price === "number" && (min === null || p.price < min) ? p.price : min),
-          null,
-        ),
-      },
-      packages,
-    };
-  });
+export const getPublicGame = createServerFn({ method: "GET" }).inputValidator(z.object({slug:z.string().trim().min(1).max(160)})).handler(async ({data}) => {
+  const {loadStorefront, publicStorefrontClient} = await import('./storefront.server');
+  const {packageDefinition, purchasable} = await import('./storefront-policy');
+  const product = (await loadStorefront(await publicStorefrontClient())).find(p => p.slug === data.slug);
+  if (!product) return null;
+  const packages = product.packages.filter(s=>!packageDefinition(product,s).exclusion).map(s=>({ ...s, available:purchasable(product,s), definition:packageDefinition(product,s) }));
+  if (!packages.length) return null;
+  const {packages:unused,raw,validation_code,...game} = product;
+  return {game,packages};
+});
 
 /* ------------------------------------------------------------------ *
  * Admin

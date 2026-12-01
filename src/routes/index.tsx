@@ -7,17 +7,19 @@ import { BannerSlider } from "@/components/banner-slider";
 import { TopCustomers } from "@/components/top-customers";
 import { OrderStats } from "@/components/order-stats";
 
-import { ProductExplorer } from "@/components/product-explorer";
-import { RecentlyViewedRail, RecommendedRail } from "@/components/product-rails";
+import { SupplierCatalog, gamesQuery } from "@/components/supplier-catalog";
+
 
 
 export const Route = createFileRoute("/")({
+  loader: ({context}) => context.queryClient.ensureQueryData(gamesQuery),
   head: () => ({
     meta: [
       { title: "Fatui Market — Instant Game Top-Up & Digital Codes" },
       { name: "description", content: "Instant diamonds, UC, VP, Steam Wallet and Google Play codes. Trusted by gamers worldwide." },
       { property: "og:title", content: "Fatui Market — Instant Game Top-Up & Digital Codes" },
-      { property: "og:description", content: "Instant diamonds, UC, VP, Steam Wallet and Google Play codes. Trusted by gamers worldwide." },
+      { property: "og:description", content: "Browse eligible top-ups and digital gift cards with approved INR pricing." },
+      {property:"og:type",content:"website"}, {name:"twitter:card",content:"summary_large_image"},
     ],
   }),
   component: Home,
@@ -70,13 +72,10 @@ function Home() {
         </div>
 
         <div className="mt-8">
-          <ProductExplorer />
+          <SupplierCatalog />
         </div>
 
-        <div className="mt-14 space-y-12">
-          <RecentlyViewedRail />
-          <RecommendedRail />
-        </div>
+
 
 
 

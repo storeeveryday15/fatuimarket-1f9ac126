@@ -3,7 +3,7 @@ export type SupplierStatus = "pending" | "processing" | "completed" | "failed";
 export type SupplierCreateOrderInput = {
   serviceCode: string;
   referenceId: string;
-  userId: string;
+  userId?: string;
   serverId?: string | null;
   quantity: number;
 };
@@ -12,6 +12,7 @@ export type SupplierCreateOrderResult = {
   supplierOrderId: string | null;
   status: SupplierStatus;
   raw: Record<string, unknown>;
+  delivered?: unknown;
 };
 
 export type SupplierOrderStatusResult = SupplierCreateOrderResult & {

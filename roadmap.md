@@ -14,3 +14,10 @@
   - [x] Complete mock regressions and service-sync diagnosis
 - [x] FlashTopup services parser fixed (live envelope data.service); temporary diagnostic removed
 - [ ] Run a catalog sync to import services — waiting on user go-ahead
+
+## FlashTopup storefront migration
+- [ ] Replace legacy browsing with eligible supplier catalog and approved INR prices only
+- [ ] Add exact-package checkout and supplier metadata validation
+- [ ] Secure payment-gated, idempotent fulfillment and confirmed voucher delivery
+- [ ] Run security, lifecycle and mobile/desktop checks; document launch blockers
+- [ ] Production launch and real transaction verification — waiting on separate user approval
