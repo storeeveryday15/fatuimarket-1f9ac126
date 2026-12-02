@@ -78,7 +78,7 @@ export const getPublicGame = createServerFn({ method: "GET" }).inputValidator(z.
   const {packageDefinition, purchasable} = await import('./storefront-policy');
   const product = (await loadStorefront(await publicStorefrontClient())).find(p => p.slug === data.slug);
   if (!product) return null;
-  const packages = product.packages.filter(s=>!packageDefinition(product,s).exclusion).map(s=>({ ...s, available:purchasable(product,s), definition:packageDefinition(product,s) }));
+  const packages = product.packages.filter(s=>!packageDefinition(product,s).exclusion).map(s=>{const d=packageDefinition(product,s);return {id:s.id,service_name:s.service_name,price:s.price,approved:s.approved,min_quantity:s.min_quantity,max_quantity:s.max_quantity,available:purchasable(product,s),definition:{supported:d.supported,gift:d.gift,fields:d.fields.map(f=>({name:f.name,label:f.label,required:f.required,placeholder:f.placeholder,choices:f.choices}))}};});
   if (!packages.length) return null;
   const {packages:unused,raw,validation_code,...game} = product;
   return {game,packages};

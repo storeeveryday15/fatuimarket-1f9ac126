@@ -16,8 +16,9 @@
 - [ ] Run a catalog sync to import services — waiting on user go-ahead
 
 ## FlashTopup storefront migration
-- [ ] Replace legacy browsing with eligible supplier catalog and approved INR prices only
-- [ ] Add exact-package checkout and supplier metadata validation
-- [ ] Secure payment-gated, idempotent fulfillment and confirmed voucher delivery
-- [ ] Run security, lifecycle and mobile/desktop checks; document launch blockers
+- [x] Replace legacy browsing with eligible supplier catalog and approved INR prices only
+- [x] Add exact-package checkout and supplier metadata validation
+- [x] Secure payment-gated, idempotent fulfillment and confirmed voucher delivery
+- [x] Run automated security/policy tests and mobile/desktop catalog checks
+- [ ] Signed-in checkout, payment and webhook lifecycle tests — blocked until first prices are approved; real payments need user approval
 - [ ] Production launch and real transaction verification — waiting on separate user approval

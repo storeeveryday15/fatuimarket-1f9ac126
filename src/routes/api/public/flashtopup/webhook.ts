@@ -75,25 +75,29 @@ export const Route = createFileRoute("/api/public/flashtopup/webhook")({
             status,
             supplier_order_id: supplierOrderId ? String(supplierOrderId) : undefined,
             last_response: payload as never,
-            ...(delivered ? { delivered_payload: delivered as never } : {}),
+            ...(status === "completed" && delivered ? { delivered_payload: delivered as never } : {}),
             ...(status === "failed" ? { error_message: String(body?.message ?? "Supplier reported a failure") } : {}),
           })
           .eq("id", supplierOrder.id);
 
         const { data: order } = await supabaseAdmin
           .from("orders")
-          .select("status")
+          .select("status, verified_at, utr")
           .eq("id", supplierOrder.order_id)
           .maybeSingle();
 
+        const { mayFulfil, supplierOrderStatus } = await import("@/lib/storefront-policy");
+        if (!order || !mayFulfil({ ...order, status: order.status === "completed" ? "processing" : order.status })) {
+          await supabaseAdmin.from("orders").update({ needs_review: true }).eq("id", supplierOrder.order_id);
+          return new Response("ok", { status: 200 });
+        }
         await supabaseAdmin
           .from("orders")
           .update({
             supplier_status: status,
             ...(supplierOrderId ? { supplier_order_id: String(supplierOrderId) } : {}),
-            ...(delivered ? { delivery_details: formatDelivery(delivered) } : {}),
-            ...(status === "completed" ? { status: "completed" } : {}),
-            ...(status === "processing" && order?.status !== "completed" ? { status: "processing" } : {}),
+            ...(status === "completed" && delivered ? { delivery_details: formatDelivery(delivered) } : {}),
+            status: supplierOrderStatus(status, order.status),
           })
           .eq("id", supplierOrder.order_id);
 

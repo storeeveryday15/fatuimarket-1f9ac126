@@ -72,7 +72,7 @@ export async function fulfilOrder(orderCode: string): Promise<FulfilResult> {
       maxQuantity: service.max_quantity,
       sortOrder: service.sort_order ?? 0,
     }))
-    .filter((service) => !existing || service.supplierKey === existing.supplier_key);
+    ;
   const service = selectSupplierService(candidates, getSupportedSupplierKeys());
   if (!service) {
     console.error("[supplier] no supported active mapping", { orderCode, catalogProductId: order.catalog_product_id });
@@ -88,10 +88,10 @@ export async function fulfilOrder(orderCode: string): Promise<FulfilResult> {
   const uid = extractPlayerUid(order.game_id);
   if (!gift && !uid) return { ok: false, status: "invalid", message: "Order has no player ID" };
 
-  const referenceId = existing?.reference_id ?? referenceIdFor(order.order_code);
+  const referenceId = referenceIdFor(order.order_code);
   const quantity = Math.min(Math.max(order.quantity ?? 1, service.minQuantity ?? 1), service.maxQuantity ?? 999);
 
-  if (!existing) {
+  {
     const { error: insertErr } = await admin.from("supplier_orders").insert({
       order_id: order.id,
       service_code: service.serviceCode,
