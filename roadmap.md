@@ -22,3 +22,10 @@
 - [x] Run automated security/policy tests and mobile/desktop catalog checks
 - [ ] Signed-in checkout, payment and webhook lifecycle tests — blocked until first prices are approved; real payments need user approval
 - [ ] Production launch and real transaction verification — waiting on separate user approval
+
+## Supplier delivery and customer wallet
+- [ ] Correct FlashTopup status polling and webhook matching; preserve provider/payment safety gates
+- [ ] Add integer-paise ledger-backed wallet checkout and partial wallet + UPI payment
+- [ ] Add admin-confirmed, idempotent wallet refunds with order-linked audit records
+- [ ] Add status, ledger, refund, and checkout regression tests
+- [ ] No real supplier orders, real refunds, new wallet deposits, or publishing
