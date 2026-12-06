@@ -1027,12 +1027,14 @@ export type Database = {
           notes: string | null
           order_code: string
           payment_method: string | null
+          payment_status: string
           player_name: string | null
           processing_at: string | null
           product_name: string
           product_slug: string
           quantity: number
           reason: string | null
+          refund_status: string
           region: string
           rejected_at: string | null
           screenshot_url: string | null
@@ -1045,12 +1047,15 @@ export type Database = {
           supplier_service_id: string | null
           supplier_status: string | null
           tier_label: string
+          total_amount_paise: number
           updated_at: string
           user_id: string | null
           utr: string | null
           utr_submitted_at: string | null
           verified_at: string | null
+          wallet_checkout_applied: boolean
           wallet_used_inr: number
+          wallet_used_paise: number
         }
         ComputedFields: never
         Insert: {
@@ -1078,12 +1083,14 @@ export type Database = {
           notes?: string | null
           order_code: string
           payment_method?: string | null
+          payment_status?: string
           player_name?: string | null
           processing_at?: string | null
           product_name: string
           product_slug: string
           quantity?: number
           reason?: string | null
+          refund_status?: string
           region?: string
           rejected_at?: string | null
           screenshot_url?: string | null
@@ -1096,12 +1103,15 @@ export type Database = {
           supplier_service_id?: string | null
           supplier_status?: string | null
           tier_label: string
+          total_amount_paise?: number
           updated_at?: string
           user_id?: string | null
           utr?: string | null
           utr_submitted_at?: string | null
           verified_at?: string | null
+          wallet_checkout_applied?: boolean
           wallet_used_inr?: number
+          wallet_used_paise?: number
         }
         Update: {
           admin_notes?: string | null
@@ -1128,12 +1138,14 @@ export type Database = {
           notes?: string | null
           order_code?: string
           payment_method?: string | null
+          payment_status?: string
           player_name?: string | null
           processing_at?: string | null
           product_name?: string
           product_slug?: string
           quantity?: number
           reason?: string | null
+          refund_status?: string
           region?: string
           rejected_at?: string | null
           screenshot_url?: string | null
@@ -1146,12 +1158,15 @@ export type Database = {
           supplier_service_id?: string | null
           supplier_status?: string | null
           tier_label?: string
+          total_amount_paise?: number
           updated_at?: string
           user_id?: string | null
           utr?: string | null
           utr_submitted_at?: string | null
           verified_at?: string | null
+          wallet_checkout_applied?: boolean
           wallet_used_inr?: number
+          wallet_used_paise?: number
         }
         Relationships: [
           {
@@ -1504,6 +1519,7 @@ export type Database = {
           id: string
           username: string | null
           wallet_balance: number
+          wallet_balance_paise: number
         }
         ComputedFields: never
         Insert: {
@@ -1518,6 +1534,7 @@ export type Database = {
           id: string
           username?: string | null
           wallet_balance?: number
+          wallet_balance_paise?: number
         }
         Update: {
           ai_history_enabled?: boolean
@@ -1531,6 +1548,7 @@ export type Database = {
           id?: string
           username?: string | null
           wallet_balance?: number
+          wallet_balance_paise?: number
         }
         Relationships: []
       }
@@ -2432,6 +2450,58 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_refunds: {
+        Row: {
+          admin_id: string
+          amount_paise: number
+          created_at: string
+          customer_id: string
+          id: string
+          order_id: string
+          reason: string
+          request_key: string
+          transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          amount_paise: number
+          created_at?: string
+          customer_id: string
+          id?: string
+          order_id: string
+          reason: string
+          request_key: string
+          transaction_id: string
+        }
+        Update: {
+          admin_id?: string
+          amount_paise?: number
+          created_at?: string
+          customer_id?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          request_key?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_refunds_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wallet_refunds_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
+            referencedRelation: "wallet_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_topups: {
         Row: {
           amount_inr: number
@@ -2487,9 +2557,11 @@ export type Database = {
       wallet_transactions: {
         Row: {
           amount_inr: number
+          amount_paise: number
           created_at: string
           description: string | null
           id: string
+          idempotency_key: string | null
           order_id: string | null
           type: string
           user_id: string
@@ -2497,18 +2569,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_inr: number
+          amount_paise: number
           created_at?: string
           description?: string | null
           id?: string
+          idempotency_key?: string | null
           order_id?: string | null
           type: string
           user_id: string
         }
         Update: {
           amount_inr?: number
+          amount_paise?: number
           created_at?: string
           description?: string | null
           id?: string
+          idempotency_key?: string | null
           order_id?: string | null
           type?: string
           user_id?: string
@@ -2758,6 +2834,15 @@ export type Database = {
           views: number
         }[]
       }
+      admin_refund_order_to_wallet: {
+        Args: {
+          _amount_paise: number
+          _order_code: string
+          _reason: string
+          _request_key: string
+        }
+        Returns: Json
+      }
       admin_visitor_breakdown: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2778,6 +2863,10 @@ export type Database = {
       apply_markup: {
         Args: { _category: string; _cost: number; _product_id: string }
         Returns: number
+      }
+      apply_wallet_to_supplier_order: {
+        Args: { _order_code: string; _use_wallet: boolean }
+        Returns: Json
       }
       compute_cashback_inr: { Args: { amount: number }; Returns: number }
       create_supplier_checkout: {
@@ -2866,6 +2955,10 @@ export type Database = {
           total_spent_inr: number
         }[]
       }
+      get_my_wallet_balance_paise: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_order_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2937,6 +3030,19 @@ export type Database = {
           _event_id: string
           _order_id: string
           _rrn: string
+        }
+        Returns: Json
+      }
+      sync_supplier_order_status: {
+        Args: {
+          p_delivered_payload: Json
+          p_delivery_details: string
+          p_error_message: string
+          p_external_order_id: string
+          p_raw_response: Json
+          p_supplier_key: string
+          p_supplier_order_row_id: string
+          p_supplier_status: string
         }
         Returns: Json
       }
